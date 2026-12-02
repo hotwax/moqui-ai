@@ -9,17 +9,20 @@
          result Map; the engine owns the JSON-RPC envelope and the resultType default. -->
 
     <service verb="discover" noun="Server" authenticate="anonymous-view">
-        <description>MCP server/discover: protocol versions and capabilities (MCP revision
+        <description>MCP server/discover: protocol versions, capabilities, and instructions
+            joined from each *.mcp.xml file's description (MCP revision
             2026-07-28 requires every server to implement this). ttlMs/cacheScope are required
             fields of DiscoverResult; cacheScope is public because the answer is the same for
             every caller.</description>
         <in-parameters><parameter name="params" type="Map"/></in-parameters>
         <out-parameters><parameter name="result" type="Map"/></out-parameters>
         <actions>
+            <service-call name="ai.mcp.McpServices.get#ToolCatalog" out-map="catOut"/>
             <set field="result" from="[
                     supportedVersions: ['2026-07-28'],
                     capabilities: [tools: [listChanged: false]],
                     ttlMs: 300000, cacheScope: 'public']"/>
+            <if condition="catOut.groupDescriptionList"><set field="result.instructions" from="catOut.groupDescriptionList.join('\n')"/></if>
         </actions>
     </service>
 
@@ -27,7 +30,8 @@
         <description>Legacy-era MCP initialize (pre-2026 stateful protocol), served for
             backward compatibility under the 2026-07-28 spec's MAY clause for headerless
             clients — the claude CLI still leads with this handshake. Echoes the client's
-            requested protocolVersion (tools/list and tools/call are wire-compatible);
+            requested protocolVersion (tools/list and tools/call are wire-compatible) and
+            sends the same instructions as server/discover;
             mints no session (sessions were optional in the legacy revisions) and offers
             no SSE stream (GET on the endpoint returns 405, also legal then).</description>
         <in-parameters><parameter name="params" type="Map"/></in-parameters>
@@ -38,6 +42,8 @@
             result = [protocolVersion: (params?.get('protocolVersion') ?: '2025-06-18'),
                       capabilities: [tools: [listChanged: false]],
                       serverInfo: [name: 'moqui-ai', version: compVersion]]
+            List groupDescriptionList = ec.service.sync().name("ai.mcp.McpServices.get#ToolCatalog").call().groupDescriptionList
+            if (groupDescriptionList) result.instructions = groupDescriptionList.join('\n')
         ]]></script></actions>
     </service>
 

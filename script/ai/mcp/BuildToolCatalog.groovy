@@ -22,12 +22,16 @@ List<String> denyPatterns = ec.entity.find("moqui.ai.AiToolDenylist").useCache(t
         .collect { it.getNoCheckSimple("servicePattern") as String }
 Map<String, Map> byName = new LinkedHashMap<>()
 Map<String, String> nameOwner = [:]
+groupDescriptionList = []
 
 for (String loc in locationList) {
     MNode root = null
     try { root = MNode.parse(ec.resource.getLocationReference(loc)) }
     catch (Throwable t) { ec.logger.error("MCP scan: cannot parse ${loc}, skipping the file: ${t.message}") }
     if (root == null) continue
+
+    String groupDescription = root.attribute("description")?.replaceAll(/\s+/, ' ')?.trim()
+    if (groupDescription) groupDescriptionList.add("${root.attribute("display-name") ?: root.attribute("name")}: ${groupDescription}" as String)
 
     for (MNode toolNode in root.children("tool")) {
         String toolName = toolNode.attribute("name")
@@ -79,6 +83,7 @@ for (String loc in locationList) {
     }
 }
 toolList = byName.values().toList().sort { it.name }
+groupDescriptionList.sort()
 
 // ScriptServiceRunner uses the script's RETURN VALUE as the whole service result when it is
 // a Map (ScriptServiceRunner.java:60); return null so out-parameters are read from context.

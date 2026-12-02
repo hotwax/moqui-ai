@@ -119,6 +119,11 @@ knowledge topic, not a new tool. MCP clients find it with `list_knowledge_topics
    `statusId="AI_KNOW_APPROVED"`. Only approved, currently effective topics are listed or readable.
    The `description` is what an agent sees in `list_knowledge_topics`, so say when to use the topic.
 
+When a client connects, the server sends instructions: one line per `*.mcp.xml` file, made from the
+`description` on its root element. moqui-ai's own line tells the agent to read the knowledge topics first.
+So a file's `description` says what its tools do, and a tool that a topic governs names that topic in its
+own `description`.
+
 A topic guides an agent; it enforces nothing. A check that must hold whatever the agent does belongs in a
 service.
 
