@@ -33,6 +33,18 @@ class ServiceSchemas {
         return RestSchemaUtil.getJsonSchemaMapOut(sd)
     }
 
+    /** Schema for a tool that reads one entity row: the entity's primary key fields, all required. */
+    static Map<String, Object> entityKeySchema(ExecutionContextFactory ecf, String entityName) {
+        EntityDefinition ed = ((EntityFacadeImpl) ecf.entity).getEntityDefinition(entityName)
+        Map<String, Object> schema = (Map<String, Object>) RestSchemaUtil.getJsonSchema(
+                ed, true, false, null, null, null, null, false, null, null)
+        ((Map) schema.get('properties')).remove('_entity')
+        schema.remove('title')
+        schema.put('type', 'object')
+        schema.put('required', new ArrayList<String>(ed.getPkFieldNames()))
+        return schema
+    }
+
     /** Null means "entity-auto service": no definition exists, but the name matches the
      *  implicit create#/update#/delete#/store# pattern on some entity. Anything else unknown
      *  fails loud. */
