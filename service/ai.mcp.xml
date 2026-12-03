@@ -31,9 +31,8 @@
     </tool>
 
     <tool name="list_entities" title="List Entities" effect="read"
-          description="The entities and views of this system, one page: each one's full name, package, whether it is a
-              view, and its table. Filter by part of the name with filterRegexp, such as Return. Read one with
-              get_entity_detail.">
+          description="Every entity and view of this system: each one's full name, package, whether it is a view, and
+              its table. Read one with get_entity_detail.">
         <service name="ai.EntityInfoServices.get#EntityList"/>
     </tool>
 

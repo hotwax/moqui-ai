@@ -3,13 +3,7 @@
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/service-definition-3.xsd">
 
     <service verb="get" noun="EntityList" authenticate="true">
-        <description>The entities and views, as the tools EntityList screen lists them from getAllEntitiesInfo: name, package, whether it is a view, and table. One page, ordered by full entity name. Read only.</description>
-        <in-parameters>
-            <parameter name="filterRegexp"><description>Part of the entity name, or a pattern, case ignored, such as Return.</description></parameter>
-            <parameter name="excludeViewEntities" type="Boolean" default="false"/>
-            <parameter name="pageIndex" type="Integer" default="0"/>
-            <parameter name="pageSize" type="Integer" default="100"/>
-        </in-parameters>
+        <description>Every entity and view, as the tools EntityList screen lists them from getAllEntitiesInfo: name, package, whether it is a view, and table, ordered by full entity name. The caller filters the list. Read only.</description>
         <out-parameters>
             <parameter name="entityList" type="List">
                 <parameter name="entity" type="Map">
@@ -20,12 +14,9 @@
                     <parameter name="tableName"/>
                 </parameter>
             </parameter>
-            <parameter name="entityCount" type="Integer"><description>The entities that match, on every page.</description></parameter>
         </out-parameters>
         <actions>
-            <set field="allEntities" from="ec.entity.getAllEntitiesInfo('fullEntityName', filterRegexp, false, excludeViewEntities)"/>
-            <set field="entityCount" from="allEntities.size()"/>
-            <set field="entityList" from="allEntities.drop(pageIndex * pageSize).take(pageSize)"/>
+            <set field="entityList" from="ec.entity.getAllEntitiesInfo('fullEntityName', null, false, false)"/>
         </actions>
     </service>
 
