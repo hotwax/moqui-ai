@@ -30,7 +30,7 @@
     </service>
 
     <service verb="get" noun="EntityDetail" authenticate="true">
-        <description>One entity or view, as the tools EntityDetail screen shows it: whether it is a view, its description, its fields with type, primary key and description, and its relationships. Read only.</description>
+        <description>One entity or view, as the tools EntityDetail screen shows it: whether it is a view, its description, its fields with type, primary key, column and description, and its relationships. For a table, also its indexes, as EntityDbMeta.createIndexes makes them with the database's settings: each declared index and one for each type one relationship, by column. A view has no indexes of its own; for a view, its member entities and each field's member and source field, so the indexes are read from each member's detail. Read only.</description>
         <in-parameters>
             <parameter name="entityName" required="true"/>
         </in-parameters>
@@ -43,6 +43,9 @@
                     <parameter name="fieldName"/>
                     <parameter name="type"/>
                     <parameter name="isPk" type="Boolean"/>
+                    <parameter name="columnName"/>
+                    <parameter name="memberAlias"><description>For a view, the member entity the field comes from.</description></parameter>
+                    <parameter name="memberFieldName"><description>For a view, the field of that member.</description></parameter>
                     <parameter name="description"/>
                 </parameter>
             </parameter>
@@ -55,6 +58,19 @@
                     <parameter name="keyMap" type="Map"/>
                 </parameter>
             </parameter>
+            <parameter name="indexList" type="List"><description>For a table.</description>
+                <parameter name="index" type="Map">
+                    <parameter name="indexName"/>
+                    <parameter name="isUnique" type="Boolean"/>
+                    <parameter name="columnNames" type="List"><description>In index order; a search uses the index only when it names the first.</description></parameter>
+                </parameter>
+            </parameter>
+            <parameter name="memberEntityList" type="List"><description>For a view.</description>
+                <parameter name="memberEntity" type="Map">
+                    <parameter name="entityAlias"/>
+                    <parameter name="entityName"/>
+                </parameter>
+            </parameter>
         </out-parameters>
         <actions>
             <if condition="!ec.entity.isEntityDefined(entityName)">
@@ -65,9 +81,27 @@
             <set field="isView" from="entityDefinition.isViewEntity"/>
             <set field="description" from="entityDefinition.getEntityNode().first('description')?.text"/>
             <set field="fieldList" from="entityDefinition.entityInfo.allFieldInfoArray.collect({ [fieldName: it.name, type: it.type,
-                    isPk: it.isPk, description: it.fieldNode.first('description')?.text] })"/>
+                    isPk: it.isPk, columnName: isView ? null : it.columnName, memberAlias: it.fieldNode.attribute('entity-alias'),
+                    memberFieldName: isView ? it.aliasFieldName : null, description: it.fieldNode.first('description')?.text] })"/>
             <set field="relationshipList" from="entityDefinition.getRelationshipsInfo(false).collect({ [title: it.title, shortAlias: it.shortAlias,
                     relatedEntityName: it.relatedEntityName, type: it.type, keyMap: it.keyMap] })"/>
+            <set field="memberEntityList" from="entityDefinition.getEntityNode().children('member-entity').collect({ [entityAlias: it.attribute('entity-alias'), entityName: it.attribute('entity-name')] })"/>
+            <set field="databaseNode" from="ec.entity.getDatabaseNode(entityDefinition.getEntityGroupName())"/>
+            <if condition="!isView &amp;&amp; databaseNode.attribute('use-indexes') != 'false'">
+                <set field="indexList" from="[]"/>
+                <iterate list="entityDefinition.getEntityNode().children('index')" entry="indexNode">
+                    <script>indexList.add([indexName: indexNode.attribute('name'),
+                            isUnique: databaseNode.attribute('use-indexes-unique') != 'false' &amp;&amp; indexNode.attribute('unique') == 'true',
+                            columnNames: indexNode.children('index-field').collect({ entityDefinition.getColumnName(it.attribute('name')) })])</script>
+                </iterate>
+                <if condition="databaseNode.attribute('use-foreign-key-indexes') != 'false'">
+                    <set field="clipLength" from="(databaseNode.attribute('constraint-name-clip-length') ?: '30') as int"/>
+                    <iterate list="entityDefinition.getRelationshipsInfo(false).findAll({ it.type == 'one' })" entry="relInfo">
+                        <script>indexList.add([indexName: org.moqui.impl.entity.EntityDbMeta.makeFkIndexName(entityDefinition, relInfo, clipLength),
+                                isUnique: false, columnNames: relInfo.keyMap.keySet().collect({ entityDefinition.getColumnName(it) })])</script>
+                    </iterate>
+                </if>
+            </if>
         </actions>
     </service>
 </services>
