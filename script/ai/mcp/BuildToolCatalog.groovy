@@ -51,7 +51,9 @@ for (String loc in locationList) {
             ec.logger.error("MCP scan: tool '${toolName}' in ${loc} backs onto denylisted '${backingName}' (pattern '${denied}'); dropping — the operator floor beats the file")
             continue
         }
-        Map inputSchema = entityNode != null ? ServiceSchemas.entityKeySchema(ec.factory, entityName) : ServiceSchemas.inSchema(ec.factory, serviceName)
+        Map inputSchema = entityNode == null ? ServiceSchemas.inSchema(ec.factory, serviceName)
+                : entityNode.attribute('operation') == 'list' ? ServiceSchemas.entityListSchema(ec.factory, entityName)
+                : ServiceSchemas.entityKeySchema(ec.factory, entityName)
         Map outputSchema = entityNode != null ? [type: 'object'] : ServiceSchemas.outSchema(ec.factory, serviceName)
         Map props = (Map) inputSchema.get("properties")
         List required = (List) inputSchema.get("required")

@@ -16,15 +16,18 @@
                                     </xs:complexType>
                                 </xs:element>
                                 <xs:element name="entity">
-                                    <xs:annotation><xs:documentation>Reads one row of an entity by its
-                                        primary key, as the entity element of a *.rest.xml method does,
-                                        with no service. The tool's inputSchema is the primary key fields.
-                                        With masterName, the row comes back with its master's details.</xs:documentation></xs:annotation>
+                                    <xs:annotation><xs:documentation>Reads an entity as the entity element of a
+                                        *.rest.xml GET method does, with no service. "one" reads one row by its
+                                        primary key, the tool's inputSchema. "list" reads a page of rows filtered
+                                        by field values, field_op operators and the REST paging fields, and
+                                        answers items with REST's paging headers. With masterName, each row
+                                        comes back with its master's details.</xs:documentation></xs:annotation>
                                     <xs:complexType>
                                         <xs:attribute name="name" type="xs:string" use="required"/>
                                         <xs:attribute name="operation" use="required">
                                             <xs:simpleType><xs:restriction base="xs:string">
-                                                <xs:enumeration value="one"/></xs:restriction></xs:simpleType>
+                                                <xs:enumeration value="one"/>
+                                                <xs:enumeration value="list"/></xs:restriction></xs:simpleType>
                                         </xs:attribute>
                                         <xs:attribute name="masterName" type="xs:string"/>
                                     </xs:complexType>
