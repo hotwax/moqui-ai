@@ -50,7 +50,10 @@
             Each: name, title, description, serviceName, entityNode, backingName, inputSchema,
             outputSchema, fixedParameters, annotations. A tool backs onto a service or onto an
             entity element; backingName is the service name, or operation#entityName.
-            NOTE: callers share the cached object graph — read only, never mutate.</description></parameter></out-parameters>
+            NOTE: callers share the cached object graph — read only, never mutate.</description></parameter>
+            <parameter name="groupDescriptionList" type="List"><description>One line per *.mcp.xml file
+                that has a description, as "display-name: description", sorted. Sent to clients as
+                the server instructions.</description></parameter></out-parameters>
     </service>
 
     <service verb="build" noun="ToolCatalog" authenticate="anonymous-view" type="script"
@@ -60,7 +63,10 @@
             Separate from get#ToolCatalog so the rules are testable against fixture files
             without giving the cached endpoint path any way to name a file.</description>
         <in-parameters><parameter name="locationList" type="List" required="true"/></in-parameters>
-        <out-parameters><parameter name="toolList" type="List"/></out-parameters>
+        <out-parameters>
+            <parameter name="toolList" type="List"/>
+            <parameter name="groupDescriptionList" type="List"/>
+        </out-parameters>
     </service>
 
     <service verb="exec" noun="Tool" authenticate="anonymous-view" type="script"
