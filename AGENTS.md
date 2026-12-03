@@ -58,6 +58,7 @@ The rules that govern this file:
 |------|---------|
 | Declaring a tool IS the exposure decision | Whatever you put here becomes callable. You own it. There is no second gate in the file. |
 | `effect="read"` | The only way to claim the read-only hint clients use to skip confirmation prompts. Omit it (or anything else) and clients treat the tool as potentially destructive — the safe default. Never claim `read` on a service that writes. |
+| `<entity name="..." operation="one" masterName="..."/>` in place of `<service>` | Reads one row by its primary key, as the `<entity>` element of a `*.rest.xml` method does, with no service. The primary key fields are the tool's parameters. With `masterName`, the row comes back with its master's details, such as a whole tree from a master that repeats down a child relationship. Use it for reads a REST resource already serves this way. |
 | No `<parameter>` children | Every in-parameter of the service is exposed. |
 | Listed `<parameter name="..."/>` children | ONLY the listed ones are exposed. Use this to narrow a wide service. |
 | `<parameter name="x" fixed="value"/>` | Injected server-side on every call; never visible to and never overridable by the caller. Use for tenant/store ids. Supports `${property}` expansion. |

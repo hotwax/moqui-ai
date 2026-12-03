@@ -36,23 +36,27 @@ for (String loc in locationList) {
     for (MNode toolNode in root.children("tool")) {
         String toolName = toolNode.attribute("name")
         String serviceName = toolNode.first("service")?.attribute("name")
+        MNode entityNode = toolNode.first("entity")
+        String entityName = entityNode?.attribute("name")
+        String backingName = entityNode != null ? "${entityNode.attribute('operation')}#${entityName}".toString() : serviceName
         if (byName.containsKey(toolName)) {
             ec.logger.error("MCP scan: duplicate tool '${toolName}' in ${loc} (first declared in ${nameOwner.get(toolName)}); rejecting the duplicate")
             continue
         }
-        if (serviceName == null || !ec.service.isServiceDefined(serviceName)) {
+        if (entityNode != null && !ec.entity.isEntityDefined(entityName)) {
+            ec.logger.error("MCP scan: tool '${toolName}' in ${loc} names unknown entity '${entityName}'; skipping")
+            continue
+        } else if (entityNode == null && (serviceName == null || !ec.service.isServiceDefined(serviceName))) {
             ec.logger.error("MCP scan: tool '${toolName}' in ${loc} names unknown service '${serviceName}'; skipping")
             continue
         }
-        String denied = denyPatterns.find { serviceName ==~ it }
+        String denied = denyPatterns.find { backingName ==~ it }
         if (denied != null) {
-            ec.logger.error("MCP scan: tool '${toolName}' in ${loc} backs onto denylisted service '${serviceName}' (pattern '${denied}'); dropping — the operator floor beats the file")
+            ec.logger.error("MCP scan: tool '${toolName}' in ${loc} backs onto denylisted '${backingName}' (pattern '${denied}'); dropping — the operator floor beats the file")
             continue
         }
-        // schemas from the live ServiceDefinition via ServiceSchemas (implicit auth
-        // parameters already removed — the same generator agents use, decision 14)
-        Map inputSchema = ServiceSchemas.inSchema(ec.factory, serviceName)
-        Map outputSchema = ServiceSchemas.outSchema(ec.factory, serviceName)
+        Map inputSchema = entityNode != null ? ServiceSchemas.entityKeySchema(ec.factory, entityName) : ServiceSchemas.inSchema(ec.factory, serviceName)
+        Map outputSchema = entityNode != null ? [type: 'object'] : ServiceSchemas.outSchema(ec.factory, serviceName)
         Map props = (Map) inputSchema.get("properties")
         List required = (List) inputSchema.get("required")
 
@@ -77,6 +81,7 @@ for (String loc in locationList) {
         Map annotations = toolNode.attribute("effect") == 'read' ? [readOnlyHint: true] : null
         byName.put(toolName, [name: toolName, title: toolNode.attribute("title"),
                 description: toolNode.attribute("description"), serviceName: serviceName,
+                entityNode: entityNode, backingName: backingName,
                 inputSchema: inputSchema, outputSchema: outputSchema,
                 fixedParameters: fixedParameters, annotations: annotations])
         nameOwner.put(toolName, loc)

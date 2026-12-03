@@ -9,11 +9,27 @@
                 <xs:element name="tool" minOccurs="0" maxOccurs="unbounded">
                     <xs:complexType>
                         <xs:sequence>
-                            <xs:element name="service">
-                                <xs:complexType>
-                                    <xs:attribute name="name" type="xs:string" use="required"/>
-                                </xs:complexType>
-                            </xs:element>
+                            <xs:choice>
+                                <xs:element name="service">
+                                    <xs:complexType>
+                                        <xs:attribute name="name" type="xs:string" use="required"/>
+                                    </xs:complexType>
+                                </xs:element>
+                                <xs:element name="entity">
+                                    <xs:annotation><xs:documentation>Reads one row of an entity by its
+                                        primary key, as the entity element of a *.rest.xml method does,
+                                        with no service. The tool's inputSchema is the primary key fields.
+                                        With masterName, the row comes back with its master's details.</xs:documentation></xs:annotation>
+                                    <xs:complexType>
+                                        <xs:attribute name="name" type="xs:string" use="required"/>
+                                        <xs:attribute name="operation" use="required">
+                                            <xs:simpleType><xs:restriction base="xs:string">
+                                                <xs:enumeration value="one"/></xs:restriction></xs:simpleType>
+                                        </xs:attribute>
+                                        <xs:attribute name="masterName" type="xs:string"/>
+                                    </xs:complexType>
+                                </xs:element>
+                            </xs:choice>
                             <xs:element name="parameter" minOccurs="0" maxOccurs="unbounded">
                                 <xs:complexType>
                                     <xs:attribute name="name" type="xs:string" use="required"/>
