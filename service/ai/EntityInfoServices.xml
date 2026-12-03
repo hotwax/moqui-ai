@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/service-definition-3.xsd">
+
+    <service verb="get" noun="EntityList" authenticate="true">
+        <description>The entities and views, as the tools EntityList screen lists them from getAllEntitiesInfo: name, package, whether it is a view, and table. One page, ordered by full entity name. Read only.</description>
+        <in-parameters>
+            <parameter name="filterRegexp"><description>Part of the entity name, or a pattern, case ignored, such as Return.</description></parameter>
+            <parameter name="excludeViewEntities" type="Boolean" default="false"/>
+            <parameter name="pageIndex" type="Integer" default="0"/>
+            <parameter name="pageSize" type="Integer" default="100"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="entityList" type="List">
+                <parameter name="entity" type="Map">
+                    <parameter name="fullEntityName"/>
+                    <parameter name="entityName"/>
+                    <parameter name="package"/>
+                    <parameter name="isView"/>
+                    <parameter name="tableName"/>
+                </parameter>
+            </parameter>
+            <parameter name="entityCount" type="Integer"><description>The entities that match, on every page.</description></parameter>
+        </out-parameters>
+        <actions>
+            <set field="allEntities" from="ec.entity.getAllEntitiesInfo('fullEntityName', filterRegexp, false, excludeViewEntities)"/>
+            <set field="entityCount" from="allEntities.size()"/>
+            <set field="entityList" from="allEntities.drop(pageIndex * pageSize).take(pageSize)"/>
+        </actions>
+    </service>
+
+    <service verb="get" noun="EntityDetail" authenticate="true">
+        <description>One entity or view, as the tools EntityDetail screen shows it: whether it is a view, its description, its fields with type, primary key and description, and its relationships. Read only.</description>
+        <in-parameters>
+            <parameter name="entityName" required="true"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="fullEntityName"/>
+            <parameter name="isView" type="Boolean"/>
+            <parameter name="description"/>
+            <parameter name="fieldList" type="List">
+                <parameter name="field" type="Map">
+                    <parameter name="fieldName"/>
+                    <parameter name="type"/>
+                    <parameter name="isPk" type="Boolean"/>
+                    <parameter name="description"/>
+                </parameter>
+            </parameter>
+            <parameter name="relationshipList" type="List">
+                <parameter name="relationship" type="Map">
+                    <parameter name="title"/>
+                    <parameter name="shortAlias"/>
+                    <parameter name="relatedEntityName"/>
+                    <parameter name="type"/>
+                    <parameter name="keyMap" type="Map"/>
+                </parameter>
+            </parameter>
+        </out-parameters>
+        <actions>
+            <if condition="!ec.entity.isEntityDefined(entityName)">
+                <return error="true" message="No entity ${entityName}."/>
+            </if>
+            <set field="entityDefinition" from="ec.entity.getEntityDefinition(entityName)"/>
+            <set field="fullEntityName" from="entityDefinition.fullEntityName"/>
+            <set field="isView" from="entityDefinition.isViewEntity"/>
+            <set field="description" from="entityDefinition.getEntityNode().first('description')?.text"/>
+            <set field="fieldList" from="entityDefinition.entityInfo.allFieldInfoArray.collect({ [fieldName: it.name, type: it.type,
+                    isPk: it.isPk, description: it.fieldNode.first('description')?.text] })"/>
+            <set field="relationshipList" from="entityDefinition.getRelationshipsInfo(false).collect({ [title: it.title, shortAlias: it.shortAlias,
+                    relatedEntityName: it.relatedEntityName, type: it.type, keyMap: it.keyMap] })"/>
+        </actions>
+    </service>
+</services>
