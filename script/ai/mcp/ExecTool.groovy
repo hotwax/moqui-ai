@@ -9,6 +9,8 @@
  * the filtered arguments and the result with every secret-named value masked. */
 
 import org.moqui.ai.AuditRedactor
+import org.moqui.impl.service.RestApi
+import org.moqui.util.MNode
 
 long startMs = System.currentTimeMillis()
 Map svcResult = null
@@ -32,8 +34,18 @@ if (ec.user.userAccount == null) {
     errText = "Authentication required: this MCP server runs tools as the calling Moqui user; send credentials the server accepts (e.g. HTTP Basic or Bearer)."
 } else {
     try {
-        svcResult = ec.service.sync().name((String) toolDef.serviceName)
-                .parameters(args).requireNewTransaction(true).call()
+        if (toolDef.entityNode) {
+            def entityHandler = new RestApi.MethodEntity(new MNode("method", ["require-authentication": "true"]),
+                    (MNode) toolDef.entityNode, null, ec.factory)
+            def callerEc = ec
+            callerEc.context.pushContext().putAll(args)
+            try { svcResult = (Map) entityHandler.run([], callerEc).responseObj }
+            finally { callerEc.context.popContext() }
+            if (svcResult == null) errText = "Not found: ${args}."
+        } else {
+            svcResult = ec.service.sync().name((String) toolDef.serviceName)
+                    .parameters(args).requireNewTransaction(true).call()
+        }
         if (ec.message.hasError()) { errText = ec.message.errorsString; ec.message.clearErrors() }
     } catch (org.moqui.context.AuthenticationRequiredException e) {
         ec.message.clearErrors()
@@ -55,7 +67,7 @@ if (ec.user.userAccount == null) {
 try {
     ec.service.sync().name("create#moqui.ai.AiToolCall").parameters([
             sourceEnumId: 'AI_TCS_MCP', userId: ec.user?.userId,
-            toolName: toolDef.name, serviceName: toolDef.serviceName,
+            toolName: toolDef.name, serviceName: toolDef.backingName,
             arguments: AuditRedactor.toJson(args),
             result: errText == null ? AuditRedactor.toJson(svcResult ?: [:]) : null,
             success: errText == null ? 'Y' : 'N', errorText: errText,
