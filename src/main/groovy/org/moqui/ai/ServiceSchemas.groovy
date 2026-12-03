@@ -45,6 +45,24 @@ class ServiceSchemas {
         return schema
     }
 
+    /** Schema for a tool that lists entity rows, as a REST list GET takes them: each field as a
+     *  filter, each field's _op operator, and the REST paging fields. None required. */
+    static Map<String, Object> entityListSchema(ExecutionContextFactory ecf, String entityName) {
+        EntityDefinition ed = ((EntityFacadeImpl) ecf.entity).getEntityDefinition(entityName)
+        Map<String, Object> schema = (Map<String, Object>) RestSchemaUtil.getJsonSchema(
+                ed, false, false, null, null, null, null, false, null, null)
+        Map props = (Map) schema.get('properties')
+        props.remove('_entity')
+        for (String fieldName in ed.getAllFieldNames())
+            props.put(fieldName + '_op', [type: 'string', enum: ['equals', 'like', 'contains', 'begins', 'empty', 'in'],
+                    description: "How ${fieldName} is matched; empty finds rows where it has no value".toString()])
+        props.putAll(RestSchemaUtil.jsonPaginationProperties)
+        schema.remove('title')
+        schema.remove('required')
+        schema.put('type', 'object')
+        return schema
+    }
+
     /** Null means "entity-auto service": no definition exists, but the name matches the
      *  implicit create#/update#/delete#/store# pattern on some entity. Anything else unknown
      *  fails loud. */

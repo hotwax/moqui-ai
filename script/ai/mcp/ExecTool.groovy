@@ -39,8 +39,10 @@ if (ec.user.userAccount == null) {
                     (MNode) toolDef.entityNode, null, ec.factory)
             def callerEc = ec
             callerEc.context.pushContext().putAll(args)
-            try { svcResult = (Map) entityHandler.run([], callerEc).responseObj }
-            finally { callerEc.context.popContext() }
+            try {
+                def restResult = entityHandler.run([], callerEc)
+                svcResult = restResult.responseObj instanceof List ? restResult.headers + [items: restResult.responseObj] : (Map) restResult.responseObj
+            } finally { callerEc.context.popContext() }
             if (svcResult == null) errText = "Not found: ${args}."
         } else {
             svcResult = ec.service.sync().name((String) toolDef.serviceName)

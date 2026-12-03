@@ -71,7 +71,8 @@
             build#ToolCatalog entry. Requires a real (non-anonymous) user and runs as them;
             the backing service's own authenticate and authz decide what they may do. An entity
             tool runs the REST entity handler (RestApi.MethodEntity) with the arguments as its
-            context, as a *.rest.xml method with the same entity element does.
+            context, as a *.rest.xml method with the same entity element does; a list answers
+            its rows as items, beside REST's paging headers.
             Failures become isError:true text, never an exception on the wire.</description>
         <in-parameters>
             <parameter name="toolDef" type="Map" required="true"/>
